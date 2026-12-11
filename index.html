@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OTT 구독·시청 통합 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{--navy:#111936;--navy2:#1b2750;--purple:#8b5cf6;--purple2:#a78bfa;--bg:#f4f6fb;--muted:#7c849d;--line:#e8eaf2;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,"Pretendard","Noto Sans KR",Arial,sans-serif;color:#202744}
+.wrap{max-width:1440px;margin:auto;padding:28px}
+header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:22px}
+.eyebrow{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--purple);margin-bottom:8px}
+h1{font-size:28px;margin:0;color:var(--navy);letter-spacing:-1px}.sub{color:var(--muted);font-size:13px;margin-top:8px}
+.filters{display:flex;gap:10px;flex-wrap:wrap}.filter{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 13px;min-width:140px}
+.filter label{display:block;color:var(--muted);font-size:11px;font-weight:700;margin-bottom:5px}
+select{border:0;outline:0;background:transparent;color:var(--navy);font-size:13px;font-weight:700;width:100%;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 5px 18px rgba(25,35,75,.035);min-width:0}
+.kpi-label{font-size:12px;color:var(--muted);font-weight:700}.kpi-value{font-size:26px;font-weight:850;letter-spacing:-.7px;color:var(--navy);margin:12px 0 6px}.kpi-foot{font-size:11px;color:#9299ad}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-bottom:14px}
+.grid.bottom{grid-template-columns:1fr 1fr}
+.card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.card h2{font-size:14px;margin:0;color:var(--navy)}.tag{font-size:10px;color:var(--purple);background:#f1ebff;padding:5px 8px;border-radius:20px;font-weight:800}
+.chartbox{height:260px;position:relative}.chartbox.short{height:230px}
+.table-wrap{overflow:auto;max-height:280px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:700;background:#fafbfe;position:sticky;top:0}td{color:#313a5b}
+footer{text-align:center;color:#9aa1b4;font-size:11px;padding:20px}
+@media(max-width:900px){.wrap{padding:16px}header{align-items:flex-start;flex-direction:column}.kpis{grid-template-columns:repeat(2,1fr)}.grid,.grid.bottom{grid-template-columns:1fr}}
+@media(max-width:480px){.kpi-value{font-size:20px}.filters{width:100%}.filter{flex:1;min-width:120px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <div><div class="eyebrow">STREAMING BUSINESS INTELLIGENCE</div><h1>OTT 구독·시청 통합 대시보드</h1><div class="sub">구독 데이터 기반 매출 및 시청 행태 분석 · 2026년 6월–11월</div></div>
+ <div class="filters">
+  <div class="filter"><label for="month">결제월</label><select id="month"><option value="all">전체 기간</option></select></div>
+  <div class="filter"><label for="plan">요금제</label><select id="plan"><option value="all">전체 요금제</option></select></div>
+  <div class="filter"><label for="region">권역</label><select id="region"><option value="all">전체 권역</option></select></div>
+ </div>
+</header>
+<section class="kpis">
+ <div class="card"><div class="kpi-label">총 매출액</div><div class="kpi-value" id="revenue">-</div><div class="kpi-foot">구독료 + 광고 부가 매출</div></div>
+ <div class="card"><div class="kpi-label">총 구독 건수</div><div class="kpi-value" id="subs">-</div><div class="kpi-foot">결제번호 기준</div></div>
+ <div class="card"><div class="kpi-label">평균 월 시청시간</div><div class="kpi-value" id="watch">-</div><div class="kpi-foot">건당 평균 시청시간</div></div>
+ <div class="card"><div class="kpi-label">평균 서비스 만족도</div><div class="kpi-value" id="satisfaction">-</div><div class="kpi-foot">5점 만점</div></div>
+</section>
+<section class="grid">
+ <div class="card"><div class="card-head"><h2>요금제별 총 매출액</h2><span class="tag">PLAN PERFORMANCE</span></div><div class="chartbox"><canvas id="planChart"></canvas></div></div>
+ <div class="card"><div class="card-head"><h2>장르별 시청시간 비중</h2><span class="tag">GENRE MIX</span></div><div class="chartbox"><canvas id="genreChart"></canvas></div></div>
+</section>
+<section class="grid bottom">
+ <div class="card"><div class="card-head"><h2>월별 매출 추이</h2><span class="tag">MONTHLY TREND</span></div><div class="chartbox short"><canvas id="monthChart"></canvas></div></div>
+ <div class="card"><div class="card-head"><h2>연령대별 기기 이용 건수</h2><span class="tag">AUDIENCE</span></div><div class="chartbox short"><canvas id="ageChart"></canvas></div></div>
+</section>
+<section class="card">
+ <div class="card-head"><h2>장르별 상세 성과</h2><span class="tag">DETAIL VIEW</span></div>
+ <div class="table-wrap"><table><thead><tr><th>주력 시청 장르</th><th>구독 건수</th><th>총 시청시간</th><th>총 매출액</th><th>평균 만족도</th></tr></thead><tbody id="detailRows"></tbody></table></div>
+</section>
+<footer>OTT Subscription & Viewing Dashboard · Data: 420 subscription records</footer>
+</div>
+<script>
+let rows=[];
+const money=n=>new Intl.NumberFormat('ko-KR',{maximumFractionDigits:0}).format(Math.round(n))+'원';
+const num=n=>new Intl.NumberFormat('ko-KR',{maximumFractionDigits:1}).format(n);
+const sum=(a,k)=>a.reduce((s,r)=>s+(Number(r[k])||0),0);
+const avg=(a,k)=>a.length?sum(a,k)/a.length:0;
+const unique=(a,k)=>[...new Set(a.map(x=>x[k]).filter(Boolean))];
+const palette=['#7654e8','#a78bfa','#4c5bd4','#c4b5fd','#283b75','#9b8afb','#6f83c8'];
+const charts={};
+function fillSelect(id,values){const el=document.getElementById(id);values.forEach(v=>{let o=document.createElement('option');o.value=v;o.textContent=v;el.appendChild(o)})}
+function aggregate(data,key,metric){let m={};data.forEach(r=>m[r[key]]=(m[r[key]]||0)+(Number(r[metric])||0));return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function makeChart(id,type,labels,datasets,extra={}){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:type==='doughnut'?'bottom':'top',labels:{boxWidth:9,usePointStyle:true,font:{size:10}}}},scales:type==='doughnut'?{}:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'#edf0f6'},ticks:{font:{size:10}}}},...extra}})}
+function render(){
+ const month=document.getElementById('month').value,plan=document.getElementById('plan').value,region=document.getElementById('region').value;
+ const d=rows.filter(r=>(month==='all'||r['결제월']===month)&&(plan==='all'||r['요금제']===plan)&&(region==='all'||r['권역']===region));
+ document.getElementById('revenue').textContent=money(sum(d,'총매출액(원)'));
+ document.getElementById('subs').textContent=num(d.length)+'건';
+ document.getElementById('watch').textContent=num(avg(d,'월시청시간(시간)'))+'시간';
+ document.getElementById('satisfaction').textContent=avg(d,'서비스만족도(5점)').toFixed(2)+'점';
+ let p=aggregate(d,'요금제','총매출액(원)');makeChart('planChart','bar',p.map(x=>x[0]),[{label:'총 매출액',data:p.map(x=>x[1]),backgroundColor:palette[0],borderRadius:7}]);
+ let g=aggregate(d,'주력시청장르','월시청시간(시간)');makeChart('genreChart','doughnut',g.map(x=>x[0]),[{data:g.map(x=>x[1]),backgroundColor:palette,borderWidth:0}],{cutout:'62%'});
+ let months=unique(rows,'결제월');months.sort();let md=months.map(m=>sum(d.filter(r=>r['결제월']===m),'총매출액(원)'));makeChart('monthChart','line',months,[{label:'총 매출액',data:md,borderColor:palette[0],backgroundColor:'#e9e1ff',fill:true,tension:.35,pointRadius:4}]);
+ let ages=unique(d,'고객연령대');ages.sort();let devices=unique(d,'주력시청기기');makeChart('ageChart','bar',ages,devices.map((dev,i)=>({label:dev,data:ages.map(a=>d.filter(r=>r['고객연령대']===a&&r['주력시청기기']===dev).length),backgroundColor:palette[i%palette.length],borderRadius:3})),{indexAxis:'y'});
+ let body=document.getElementById('detailRows');body.innerHTML='';
+ aggregate(d,'주력시청장르','총매출액(원)').forEach(([genre,rev])=>{let a=d.filter(r=>r['주력시청장르']===genre);let tr=document.createElement('tr');tr.innerHTML=`<td>${genre}</td><td>${a.length}건</td><td>${num(sum(a,'월시청시간(시간)'))}시간</td><td>${money(rev)}</td><td>${avg(a,'서비스만족도(5점)').toFixed(2)}점</td>`;body.appendChild(tr)});
+}
+fetch('./data.json').then(r=>r.json()).then(data=>{rows=data;fillSelect('month',unique(rows,'결제월').sort());fillSelect('plan',unique(rows,'요금제').sort());fillSelect('region',unique(rows,'권역').sort());['month','plan','region'].forEach(id=>document.getElementById(id).addEventListener('change',render));render()}).catch(()=>{document.body.innerHTML='<p style="padding:30px">데이터를 불러오지 못했습니다. index.html과 data.json을 같은 폴더에 두고 실행해 주세요.</p>'});
+</script>
+</body></html>
